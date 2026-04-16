@@ -1,0 +1,34 @@
+# Pi Monitor Configuration
+# Define each Raspberry Pi you want to monitor.
+
+# Poll interval in seconds
+poll_interval: 30
+
+# Friendly names for ugly volume mount paths (optional)
+# volume_labels:
+#   "/srv/dev-disk-by-uuid-xxxxxxxx": "NAS-Storage"
+
+hosts:
+  # Normal Pi running the agent
+  - name: "Pi 1"
+    type: agent
+    host: "192.168.1.100"
+    port: 9101
+
+  # Another normal Pi
+  - name: "Pi 2"
+    type: agent
+    host: "192.168.1.101"
+    port: 9101
+
+  # Home Assistant Pi (no agent needed)
+  - name: "Home Assistant"
+    type: homeassistant
+    host: "192.168.1.102"
+    port: 8123
+    # Generate at: HA UI -> Profile -> Long-Lived Access Tokens
+    access_token: "YOUR_HA_LONG_LIVED_ACCESS_TOKEN"
+    # Set to true if using HTTPS
+    ssl: false
+    # Manual model label (can't auto-detect on HA OS)
+    model: "Pi 4 (8GB)"

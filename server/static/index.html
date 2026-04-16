@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pi Monitor</title>
+    <style>
+        :root {
+            --bg: #0f0f0f;
+            --card-bg: #1a1a2e;
+            --card-border: #2a2a4a;
+            --text: #e0e0e0;
+            --text-dim: #888;
+            --accent: #7c5cfc;
+            --green: #4ade80;
+            --yellow: #facc15;
+            --red: #f87171;
+            --blue: #60a5fa;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        header p {
+            color: var(--text-dim);
+            font-size: 0.85rem;
+            margin-top: 0.3rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 1.5rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: border-color 0.2s;
+        }
+
+        .card:hover { border-color: var(--accent); }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.2rem;
+        }
+
+        .card-header h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .card-model {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            font-weight: 400;
+        }
+
+        .badge {
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 0.2rem 0.6rem;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .badge.online { background: rgba(74, 222, 128, 0.15); color: var(--green); }
+        .badge.offline { background: rgba(248, 113, 113, 0.15); color: var(--red); }
+        .badge.ha { background: rgba(96, 165, 250, 0.15); color: var(--blue); font-size: 0.6rem; margin-right: 0.4rem; }
+
+        .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+        .metric {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .metric-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-dim);
+        }
+
+        .metric-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        .bar-bg {
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .bar-fill.green { background: var(--green); }
+        .bar-fill.yellow { background: var(--yellow); }
+        .bar-fill.red { background: var(--red); }
+
+        .uptime-row {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--card-border);
+            font-size: 0.8rem;
+            color: var(--text-dim);
+        }
+
+        .volumes-section {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--card-border);
+        }
+
+        .section-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-dim);
+            margin-bottom: 0.5rem;
+        }
+
+        .volume-row {
+            margin-bottom: 0.6rem;
+        }
+
+        .volume-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.78rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .volume-mount {
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        .volume-detail {
+            color: var(--text-dim);
+            font-size: 0.7rem;
+        }
+
+        .containers-section {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--card-border);
+        }
+
+
+        .container-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.35rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            margin-bottom: 0.25rem;
+            background: rgba(255,255,255,0.03);
+        }
+
+        .container-name {
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 45%;
+        }
+
+        .container-status {
+            text-align: right;
+            font-size: 0.7rem;
+            color: var(--text-dim);
+        }
+
+        .container-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            margin-right: 0.4rem;
+            vertical-align: middle;
+        }
+
+        .container-dot.running { background: var(--green); }
+        .container-dot.exited { background: var(--red); }
+        .container-dot.paused { background: var(--yellow); }
+        .container-dot.other { background: var(--text-dim); }
+
+        .loading {
+            text-align: center;
+            color: var(--text-dim);
+            padding: 4rem;
+            font-size: 1rem;
+        }
+
+        #last-update {
+            text-align: center;
+            color: var(--text-dim);
+            font-size: 0.75rem;
+            margin-top: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Pi Monitor</h1>
+        <p>Raspberry Pi Network Dashboard</p>
+    </header>
+    <div id="app" class="grid">
+        <div class="loading">Connecting...</div>
+    </div>
+    <div id="last-update"></div>
+
+    <script>
+        function barColor(pct) {
+            if (pct >= 90) return 'red';
+            if (pct >= 70) return 'yellow';
+            return 'green';
+        }
+
+        function formatUptime(seconds) {
+            if (!seconds || seconds <= 0) return '—';
+            const d = Math.floor(seconds / 86400);
+            const h = Math.floor((seconds % 86400) / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            if (d > 0) return `${d}d ${h}h ${m}m`;
+            if (h > 0) return `${h}h ${m}m`;
+            return `${m}m`;
+        }
+
+        function metricBlock(label, value, unit, percent) {
+            const color = barColor(percent || 0);
+            const displayVal = value != null ? value : '—';
+            const displayUnit = value != null ? unit : '';
+            return `
+                <div class="metric">
+                    <span class="metric-label">${label}</span>
+                    <span class="metric-value">${displayVal}<span style="font-size:0.7rem;color:var(--text-dim)">${displayUnit}</span></span>
+                    ${percent != null ? `
+                    <div class="bar-bg">
+                        <div class="bar-fill ${color}" style="width:${percent}%"></div>
+                    </div>` : ''}
+                </div>
+            `;
+        }
+
+        function renderCard(host) {
+            const isHA = host._type === 'homeassistant';
+            const statusClass = host.status === 'online' ? 'online' : 'offline';
+
+            const badges = `
+                ${isHA ? '<span class="badge ha">Home Assistant</span>' : ''}
+                <span class="badge ${statusClass}">${host.status}</span>
+            `;
+
+            let metricsHTML;
+            if (host.status === 'offline') {
+                metricsHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--text-dim);padding:1rem;">Unable to reach host</div>`;
+            } else {
+                const cpuVal = host.cpu_percent != null ? host.cpu_percent.toFixed(1) : null;
+                const memVal = host.memory_percent != null ? host.memory_percent.toFixed(1) : null;
+                const diskVal = host.disk_percent != null ? host.disk_percent.toFixed(1) : null;
+                const tempVal = host.cpu_temp_c != null ? host.cpu_temp_c.toFixed(1) : null;
+
+                metricsHTML = `
+                    ${metricBlock('CPU', cpuVal, '%', host.cpu_percent)}
+                    ${metricBlock('Memory', memVal, '%', host.memory_percent)}
+                    ${metricBlock('Disk', diskVal, '%', host.disk_percent)}
+                    ${metricBlock('Temp', tempVal, '°C', host.cpu_temp_c ? Math.min(host.cpu_temp_c / 85 * 100, 100) : null)}
+                `;
+            }
+
+            // Volumes section (vertical list with labels)
+            let volumesHTML = '';
+            if (host.volumes && host.volumes.length > 0) {
+                const volRows = host.volumes.map(v => {
+                    const displayName = v.label || v.mount;
+                    const hasTotal = v.total_gb != null && v.percent != null;
+                    const detail = hasTotal
+                        ? `${v.used_gb} / ${v.total_gb} GB (${v.percent}%)`
+                        : `${v.used_gb} GB used`;
+                    const barHTML = hasTotal
+                        ? `<div class="bar-bg"><div class="bar-fill ${barColor(v.percent)}" style="width:${v.percent}%"></div></div>`
+                        : '';
+                    return `
+                        <div class="volume-row">
+                            <div class="volume-header">
+                                <span class="volume-mount">${displayName}</span>
+                                <span class="volume-detail">${detail}</span>
+                            </div>
+                            ${barHTML}
+                        </div>
+                    `;
+                }).join('');
+
+                volumesHTML = `
+                    <div class="volumes-section">
+                        <div class="section-label">Volumes</div>
+                        ${volRows}
+                    </div>
+                `;
+            }
+
+            // Containers section
+            let containersHTML = '';
+            if (host.containers && host.containers.length > 0) {
+                const rows = host.containers.map(c => {
+                    const dotClass = c.state === 'running' ? 'running'
+                        : c.state === 'exited' ? 'exited'
+                        : c.state === 'paused' ? 'paused'
+                        : 'other';
+                    return `
+                        <div class="container-row">
+                            <span class="container-name">
+                                <span class="container-dot ${dotClass}"></span>${c.name}
+                            </span>
+                            <span class="container-status">${c.status}</span>
+                        </div>
+                    `;
+                }).join('');
+
+                const running = host.containers.filter(c => c.state === 'running').length;
+                const total = host.containers.length;
+
+                containersHTML = `
+                    <div class="containers-section">
+                        <div class="section-label">Containers (${running}/${total} running)</div>
+                        ${rows}
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2>${host.name || host.hostname}</h2>
+                            ${host.model ? `<span class="card-model">${host.model}</span>` : ''}
+                        </div>
+                        <div>${badges}</div>
+                    </div>
+                    <div class="metrics">
+                        ${metricsHTML}
+                    </div>
+                    <div class="uptime-row">
+                        <span>Uptime: ${formatUptime(host.uptime_seconds)}</span>
+                    </div>
+                    ${volumesHTML}
+                    ${containersHTML}
+                </div>
+            `;
+        }
+
+        async function fetchAndRender() {
+            try {
+                const resp = await fetch('/api/metrics');
+                const hosts = await resp.json();
+                const grid = document.getElementById('app');
+
+                if (hosts.length === 0) {
+                    grid.innerHTML = '<div class="loading">No hosts configured. Edit config.yaml to add your Pis.</div>';
+                    return;
+                }
+
+                grid.innerHTML = hosts.map(renderCard).join('');
+                document.getElementById('last-update').textContent =
+                    `Last updated: ${new Date().toLocaleTimeString()}`;
+            } catch (e) {
+                console.error('Fetch error:', e);
+            }
+        }
+
+        // Initial fetch and then every 10 seconds
+        fetchAndRender();
+        setInterval(fetchAndRender, 10000);
+    </script>
+</body>
+</html>
