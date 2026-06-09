@@ -6,17 +6,17 @@ A lightweight dashboard for monitoring Raspberry Pis on your network. Dark mode 
 
 - **CPU, memory, disk, uptime, and temperature** monitoring
 - **Per-volume disk breakdown** with labeled mount points and usage bars
-- **Docker container status** -- auto-detected, shows running/stopped/paused with uptime
-- **Pi model auto-detection** -- reads hardware model and RAM from the Pi
-- **Home Assistant support** -- polls the HA REST API for Pis running HAOS (no agent needed)
-- **Volume labels** -- give friendly names to ugly mount paths in the config
+- **Docker container status** - auto-detected, shows running/stopped/paused with uptime
+- **Pi model auto-detection** - reads hardware model and RAM from the Pi
+- **Home Assistant support** - polls the HA REST API for Pis running HAOS (no agent needed)
+- **Volume labels** - give friendly names to ugly mount paths in the config
 - **Auto-refresh** dashboard updates every 10 seconds
 
 ## Architecture
 
-- **Dashboard** -- Docker container running a FastAPI server with a dark-mode web UI (port 8080)
-- **Agent** -- Tiny Python script on each Pi, exposes metrics over HTTP (port 9101). No heavy dependencies, just `psutil`
-- **Home Assistant** -- For Pis running HAOS (locked-down OS), polls the HA REST API instead
+- **Dashboard** - Docker container running a FastAPI server with a dark-mode web UI (port 8080)
+- **Agent** - Tiny Python script on each Pi, exposes metrics over HTTP (port 9101). No heavy dependencies, just `psutil`
+- **Home Assistant** - For Pis running HAOS (locked-down OS), polls the HA REST API instead
 
 ## Quick Start
 
@@ -58,7 +58,7 @@ No agent install needed. Instead:
 
 3. Add it to `server/config.yaml` (see below)
 
-**Note:** HA OS reports temperature in Fahrenheit -- the dashboard converts to Celsius automatically.
+**Note:** HA OS reports temperature in Fahrenheit - the dashboard converts to Celsius automatically.
 
 ### 3. Configure and run the dashboard
 
