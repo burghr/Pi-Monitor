@@ -83,7 +83,7 @@
 
         .grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(370px, 1fr));
             gap: 1.5rem;
             max-width: 1200px;
             margin: 0 auto;
@@ -167,6 +167,7 @@
         .bar-fill.green { background: var(--green); }
         .bar-fill.yellow { background: var(--yellow); }
         .bar-fill.red { background: var(--red); }
+        .bar-fill.blue { background: var(--blue); }
 
         .uptime-row {
             margin-top: 1rem;
@@ -211,22 +212,103 @@
             font-size: 0.7rem;
         }
 
+        .raid-section {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--card-border);
+        }
+
+        .raid-row { margin-bottom: 0.6rem; }
+        .raid-row:last-child { margin-bottom: 0; }
+
+        .raid-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 0.5rem;
+            font-size: 0.78rem;
+        }
+
+        .raid-name { font-weight: 500; }
+
+        .raid-level {
+            color: var(--text-dim);
+            font-size: 0.7rem;
+        }
+
+        .raid-flags {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.8rem;
+            letter-spacing: 0.12em;
+            white-space: nowrap;
+        }
+
+        .raid-flags.clean { color: var(--green); }
+        .raid-flags.degraded,
+        .raid-flags.inactive { color: var(--red); }
+
+        .raid-count {
+            color: var(--text-dim);
+            font-size: 0.7rem;
+            letter-spacing: normal;
+        }
+
+        .raid-note {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            margin-top: 0.2rem;
+        }
+
+        .raid-note.bad { color: var(--red); }
+
         .containers-section {
             margin-top: 1rem;
             padding-top: 1rem;
             border-top: 1px solid var(--card-border);
         }
 
+        details.containers-section > summary {
+            list-style: none;
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-dim);
+        }
+
+        details.containers-section[open] > summary {
+            margin-bottom: 0.5rem;
+        }
+
+        details.containers-section > summary::-webkit-details-marker { display: none; }
+
+        details.containers-section > summary::before {
+            content: '▶';
+            font-size: 0.6rem;
+            transition: transform 0.15s;
+        }
+
+        details.containers-section[open] > summary::before {
+            transform: rotate(90deg);
+        }
+
+        details.containers-section > summary:hover { color: var(--text); }
+
 
         .container-row {
-            display: flex;
-            justify-content: space-between;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto auto;
+            gap: 0.6rem;
             align-items: center;
             padding: 0.35rem 0.5rem;
             border-radius: 6px;
             font-size: 0.8rem;
             margin-bottom: 0.25rem;
-            background: rgba(255,255,255,0.03);
+            background: rgba(128,128,128,0.08);
         }
 
         .container-name {
@@ -234,13 +316,36 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            max-width: 45%;
+        }
+
+        .container-version {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.68rem;
+            color: var(--text-dim);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 7.5rem;
+            text-align: right;
+        }
+
+        .update-badge {
+            font-size: 0.6rem;
+            font-weight: 700;
+            color: var(--yellow);
+            background: rgba(250, 204, 21, 0.15);
+            padding: 0.1rem 0.35rem;
+            border-radius: 999px;
+            margin-left: 0.3rem;
+            cursor: default;
         }
 
         .container-status {
             text-align: right;
             font-size: 0.7rem;
             color: var(--text-dim);
+            white-space: nowrap;
+            min-width: 3rem;
         }
 
         .container-dot {
@@ -307,6 +412,10 @@
     <div id="last-update"></div>
 
     <script>
+        // Host names whose container list the user has expanded. Kept across
+        // the 10s refresh so an expanded list does not snap shut on re-render.
+        const expandedContainers = new Set();
+
         function barColor(pct) {
             if (pct >= 90) return 'red';
             if (pct >= 70) return 'yellow';
@@ -321,6 +430,100 @@
             if (d > 0) return `${d}d ${h}h ${m}m`;
             if (h > 0) return `${h}h ${m}m`;
             return `${m}m`;
+        }
+
+        function compactStatus(status) {
+            // "Up 3 days (healthy)" -> "Up 3d", "Exited (0) 2 hours ago" -> "Exited 2h"
+            if (!status) return '';
+            return status
+                .replace(/\([^)]*\)/g, '')
+                .replace(/About an? /i, '1 ')
+                .replace(/Less than a second/i, '1s')
+                .replace(/(\d+) seconds?/i, '$1s')
+                .replace(/(\d+) minutes?/i, '$1m')
+                .replace(/(\d+) hours?/i, '$1h')
+                .replace(/(\d+) days?/i, '$1d')
+                .replace(/(\d+) weeks?/i, '$1w')
+                .replace(/(\d+) months?/i, '$1mo')
+                .replace(/(\d+) years?/i, '$1y')
+                .replace(/ ago/i, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function formatEta(minutes) {
+            if (minutes == null) return null;
+            if (minutes < 1) return '<1m';
+            const total = Math.round(minutes);
+            if (total < 60) return `${total}m`;
+            const h = Math.floor(total / 60);
+            const m = total % 60;
+            return m > 0 ? `${h}h ${m}m` : `${h}h`;
+        }
+
+        // One line per md array: "md0 raid5   [UUUU] 4/4". A resync or scrub
+        // adds a progress bar; anything not clean turns the line red.
+        function raidSection(host) {
+            if (!host.raid || host.raid.length === 0) return '';
+
+            const rows = host.raid.map(a => {
+                const state = a.state || 'clean';
+                const notes = [];
+
+                if (state === 'degraded') {
+                    if (a.failed && a.failed.length) notes.push(`${a.failed.join(', ')} failed`);
+                    if (a.missing_slots && a.missing_slots.length) {
+                        const s = a.missing_slots.length > 1 ? 'slots' : 'slot';
+                        notes.push(`${s} ${a.missing_slots.join(', ')} missing`);
+                    }
+                } else if (state === 'inactive') {
+                    notes.push('not assembled');
+                }
+
+                let syncHTML = '';
+                if (a.sync) {
+                    // check/repair are the monthly scrub: informational, not a problem.
+                    const scrub = a.sync.action === 'check' || a.sync.action === 'repair';
+                    const parts = [`${a.sync.action} ${a.sync.percent.toFixed(1)}%`];
+                    const eta = formatEta(a.sync.finish_min);
+                    if (eta) parts.push(`~${eta} left`);
+                    if (a.sync.speed_mb_s != null) parts.push(`${a.sync.speed_mb_s} MB/s`);
+                    notes.push(parts.join(' · '));
+                    syncHTML = `
+                        <div class="bar-bg" style="margin-top:0.3rem">
+                            <div class="bar-fill ${scrub ? 'blue' : 'yellow'}" style="width:${a.sync.percent}%"></div>
+                        </div>`;
+                }
+
+                const prefix = state !== 'clean' ? `${state} · ` : '';
+                const noteClass = state === 'clean' ? 'raid-note' : 'raid-note bad';
+                const noteHTML = notes.length
+                    ? `<div class="${noteClass}">${prefix}${notes.join(' · ')}</div>`
+                    : '';
+
+                const counts = (a.devices_active != null && a.devices_total != null)
+                    ? ` <span class="raid-count">${a.devices_active}/${a.devices_total}</span>`
+                    : '';
+                const flags = a.flags ? `[${a.flags}]` : '—';
+
+                return `
+                    <div class="raid-row">
+                        <div class="raid-header">
+                            <span class="raid-name">${a.name}${a.level ? ` <span class="raid-level">${a.level}</span>` : ''}</span>
+                            <span class="raid-flags ${state}">${flags}${counts}</span>
+                        </div>
+                        ${noteHTML}
+                        ${syncHTML}
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="raid-section">
+                    <div class="section-label">RAID</div>
+                    ${rows}
+                </div>
+            `;
         }
 
         function metricBlock(label, value, unit, percent) {
@@ -404,24 +607,37 @@
                         : c.state === 'exited' ? 'exited'
                         : c.state === 'paused' ? 'paused'
                         : 'other';
+                    const updateBadge = c.update_available
+                        ? `<span class="update-badge" title="Newer image available on the registry">UPDATE</span>`
+                        : '';
+                    const versionHTML = c.version || updateBadge
+                        ? `<span class="container-version" title="${c.image || ''}">${c.version || ''}${updateBadge}</span>`
+                        : '<span></span>';
                     return `
                         <div class="container-row">
-                            <span class="container-name">
+                            <span class="container-name" title="${c.image || ''}">
                                 <span class="container-dot ${dotClass}"></span>${c.name}
                             </span>
-                            <span class="container-status">${c.status}</span>
+                            ${versionHTML}
+                            <span class="container-status" title="${c.status}">${compactStatus(c.status)}</span>
                         </div>
                     `;
                 }).join('');
 
                 const running = host.containers.filter(c => c.state === 'running').length;
                 const total = host.containers.length;
+                const updates = host.containers.filter(c => c.update_available).length;
+                const updateNote = updates > 0
+                    ? `, <span style="color:var(--yellow)">${updates} update${updates > 1 ? 's' : ''}</span>`
+                    : '';
 
+                const hostKey = host.name || host.hostname;
+                const openAttr = expandedContainers.has(hostKey) ? ' open' : '';
                 containersHTML = `
-                    <div class="containers-section">
-                        <div class="section-label">Containers (${running}/${total} running)</div>
+                    <details class="containers-section" data-host="${hostKey}"${openAttr}>
+                        <summary>Containers (${running}/${total} running${updateNote})</summary>
                         ${rows}
-                    </div>
+                    </details>
                 `;
             }
 
@@ -440,6 +656,7 @@
                     <div class="uptime-row">
                         <span>Uptime: ${formatUptime(host.uptime_seconds)}</span>
                     </div>
+                    ${raidSection(host)}
                     ${volumesHTML}
                     ${containersHTML}
                 </div>
@@ -458,6 +675,16 @@
                 }
 
                 grid.innerHTML = hosts.map(renderCard).join('');
+
+                // Remember which container lists are open so the next refresh
+                // keeps them that way.
+                grid.querySelectorAll('details.containers-section').forEach(d => {
+                    d.addEventListener('toggle', () => {
+                        if (d.open) expandedContainers.add(d.dataset.host);
+                        else expandedContainers.delete(d.dataset.host);
+                    });
+                });
+
                 document.getElementById('last-update').textContent =
                     `Last updated: ${new Date().toLocaleTimeString()}`;
             } catch (e) {
